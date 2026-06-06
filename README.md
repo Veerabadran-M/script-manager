@@ -32,6 +32,8 @@ script-manager/
 
 ## Installation
 
+For linux only,
+
 ```bash
 git clone https://github.com/yourusername/script-manager.git
 cd script-manager
