@@ -1,7 +1,7 @@
 from pathlib import Path
 
 # Master folder for all sm data
-MASTER_FOLDER = Path("/home/general/.scriptmgr/")
+MASTER_FOLDER = Path().home / ".scriptmgr/"
 MASTER_FOLDER.mkdir(parents=True, exist_ok=True)
 
 # Storage for all version history files (scripts only)
