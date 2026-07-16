@@ -101,7 +101,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     p_vh.add_argument("name")
 
-    # ── info ────────────────────────────────────────────────────────────────
+    # info
     p_info = sub.add_parser("info", help="Show full registry info for a script/project.")
 
     p_info.add_argument("name", help="Script name or 'all'.")
@@ -223,7 +223,7 @@ def main() -> None:
     except KeyboardInterrupt:
         console.print("\nAborted.", style="bold yellow")
 
-    console.print()  # Trailing blank line
+    #console.print()  # Trailing blank line
 
 if __name__ == "__main__":
     main()

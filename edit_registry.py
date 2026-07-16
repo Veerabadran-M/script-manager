@@ -222,8 +222,8 @@ def _edit_project_type(script_name: str) -> None:
         return
     entry.project_type = new_type
     save_entry(script_name, entry)
-    print_success(f"Project type updated to: {new_type}")
-    log("edit", f"{script_name}: project_type updated to {new_type}\n")
+    print_success(f"Project type updated to: {new_type}\n")
+    log("edit", f"{script_name}: project_type updated to {new_type}")
     _edit_path(script_name)
 
     choice = Prompt.ask("\nKeep the version history of the script? (y/n)").strip().lower()
