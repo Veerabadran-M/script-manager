@@ -31,8 +31,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/yourusername/script-manager"
-Repository = "https://github.com/yourusername/script-manager"
+Homepage = "https://github.com/Veerabadran-M/script-manager"
+Repository = "https://github.com/Veerabadran-M/script-manager"
 
 [project.scripts]
 sm = "scriptmgr.main:main"
