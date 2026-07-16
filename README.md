@@ -1,276 +1,295 @@
-# script-manager / sm
+# Script Manager (`sm`)
 
-A personal CLI tool for managing, annotating, and version-controlling scripts and modular projects — all from the terminal.
+A command-line tool for developers who accumulate dozens of scripts, one-off tools, and side projects and lose track of what they do, where they live, and what changed. `sm` gives every script or project a permanent home in a personal registry — with aliases, notes, to-do lists, and, for single-file scripts, full built-in version control (save, restore, compare, and history) — all without needing Git.
 
-## Overview
+---
 
-`sm` keeps a central registry of every script or project. For **single scripts** it provides full version control with SemVer snapshots, unified diffs, and one-command restores. For **modular projects** (multi-file directories) it tracks metadata, notes, aliases, and to-do lists without the overhead of version snapshotting.
+## Table of Contents
 
-## Project Structure
+- [Why Script Manager](#why-script-manager)
+- [Core Concepts](#core-concepts)
+- [Installation](#installation)
+- [Quick Start](#quick-start)
+- [Command Reference](#command-reference)
+- [How It Works Internally](#how-it-works-internally)
+- [Name Resolution (Fuzzy Matching)](#name-resolution-fuzzy-matching)
+- [Data Storage & Files](#data-storage--files)
+- [Advantages](#advantages)
+- [Limitations](#limitations)
+- [License](#license)
 
-```
-script-manager/
-├── main.py              # CLI entry point & argument parser
-├── operations.py        # add, del, list, info, open
-├── version_control.py   # save, restore, compare (scripts only)
-├── edit_registry.py     # interactive registry field editor
-├── todo.py              # to-do list management
-├── searching.py         # fuzzy/alias name resolution
-├── registry.py          # JSON registry I/O
-├── models.py            # ScriptEntry and VersionEntry dataclasses
-├── paths.py             # centralised path constants
-├── logger.py            # daily-rotating action log
-├── ui.py                # Rich console helpers
-├── exceptions.py        # typed custom exceptions
-└── install.sh           # installer script
-```
+---
 
-## Requirements
+## Why Script Manager
 
-- Python 3.11+
-- [`rich`](https://github.com/Textualize/rich)
+Most developers have a folder somewhere — `~/scripts`, `~/tools`, `~/random` — full of one-off Python files with names like `final_v2.py` or `test_thing_actually_works.py`. Over time you forget what each one does, whether the version you're looking at is the latest, and what you still meant to fix.
+
+`sm` solves this by acting as a lightweight, local **catalog + version-control system** for exactly that kind of code:
+
+- Give every script a memorable **name and aliases** so you never have to remember a file path again.
+- Attach **notes** and a running **to-do list** to each one.
+- For single-file scripts, automatically **snapshot every save** with SemVer versioning, SHA-256 deduplication, diffing, and one-command restore — a mini version-control system that doesn't require initializing a Git repo.
+- For larger, multi-file projects, track them by folder without forcing version control semantics that don't apply.
+- Open any script or its parent project instantly in your editor from the terminal.
+
+Everything is local. There is no server, no account, and no network dependency — just a JSON registry and a folder of snapshots living in your home directory.
+
+---
+
+## Core Concepts
+
+`sm` manages two kinds of entries, chosen when you register something with `--type`:
+
+| Project type | Meant for | Version control? |
+|---|---|---|
+| `script` (default) | A single `.py` file (or any single file) | ✅ Full support: save, restore, compare, version history |
+| `modular` | A multi-file project / folder | ❌ Not supported — `sm` only tracks its location, notes, and to-do list |
+
+Every entry — regardless of type — has:
+- A **canonical name** (the key you registered it under)
+- Zero or more **aliases** (shortcuts you can call it by)
+- **Notes** (free-text description)
+- A **to-do list** (numbered, addable/removable items)
+- A **path** on disk
+
+`script`-type entries additionally have a **version history**: an ordered list of snapshots, each with a SemVer version number, a filename, notes, a timestamp, and a SHA-256 hash of its content.
+
+---
 
 ## Installation
 
-For linux only,
+### Requirements
+- Python 3.10 or later
+- pip
+
+### Install from source
 
 ```bash
-git clone https://github.com/yourusername/script-manager.git
+git clone https://github.com/Veerabadran-M/script-manager.git
 cd script-manager
-chmod +x install.sh
-./install.sh
+pip install .
 ```
 
-The installer will:
-1. Install Python dependencies
-2. Make `main.py` executable
-3. Copy it to `/usr/local/bin/sm`
-
-Then start using the tool.
-
-This creates the following structure under `~/.scriptmgr/`:
-
-```
-~/.scriptmgr/
-├── script-registry.json       # master registry
-├── version-history-storage/   # stored snapshots (scripts only)
-└── logs/                      # daily action logs (sm-YYYY-MM-DD.log)
-```
-
-## Commands
-
-### `sm add <name> <path> [options]`
-Register a script or modular project.
-
-| Flag | Short | Description |
-|---|---|---|
-| `--type` | `-t` | `script` (default) or `modular` |
-| `--alias` | `-a` | One or more aliases |
-| `--version` | `-v` | Initial SemVer version (default: `1.0.0`, scripts only) |
-| `--notes` | `-n` | Free-text notes |
-| `--todo` | `-td` | Initial to-do items |
+This installs the `sm` command onto your `PATH`. Verify it worked:
 
 ```bash
-sm add my-script ~/scripts/cleanup.py -t script -n "Cleans up temp files" -a clean cl
-sm add my-project ~/projects/parser/ -t modular -n "CSV parser suite"
+sm --help
 ```
 
-> When adding a script, sm automatically creates its version history folder and saves the initial snapshot.
+### Editable install (for development)
+
+If you plan to modify the source and want your changes reflected immediately:
+
+```bash
+pip install -e .
+```
+
+### Dependencies
+
+`sm` has a single external dependency, [`rich`](https://github.com/Textualize/rich), used for all terminal output (tables, colored text, panels). It is installed automatically by `pip`.
+
+No configuration step is required after installation — the first time `sm` runs, it creates its data directory automatically (see [Data Storage & Files](#data-storage--files)).
 
 ---
 
-### `sm del <name> [options]`
-Remove a script or project from management.
-
-| Flag | Short | Description |
-|---|---|---|
-| `--keep-version-history` | `-k` | Keep stored version files on disk |
-| `--rm-script` | `-rm` | Also delete the original script file |
+## Quick Start
 
 ```bash
-sm del my-script
-sm del my-script -k        # keeps ~/.scriptmgr/version-history-storage/my-script/
-sm del my-script -rm       # also deletes the script file itself
-```
+# Register a single script
+sm add cleanup ~/scripts/cleanup.py --type script --alias clean --notes "Removes tmp files"
 
----
-
-### `sm list`
-List all registered scripts and projects.
-
-```bash
+# See everything you're tracking
 sm list
-```
 
----
+# Make an edit to cleanup.py, then snapshot it
+sm save cleanup -u minor -n "Added dry-run flag"
 
-### `sm info <name | all>`
-Show full registry details: path, aliases, notes, version history (scripts), and to-do list.
+# See the diff between the live file and an older version
+sm compare cleanup 1.0.0
 
-```bash
-sm info my-script
+# Roll back to a previous version, saving the current state first
+sm restore cleanup 1.0.0 --save-current
+
+# Add a to-do item
+sm todo -n cleanup -a "add unit tests"
+
+# Register a whole project folder (no version control)
+sm add my-app ~/projects/my-app --type modular
+
+# Open a script (or a project folder) in VS Code
+sm open cleanup
+
+# Full details on everything you manage
 sm info all
 ```
 
----
-
-### `sm open <name> [options]`
-Open a script or project in VSCode. Version files open in gedit.
-
-| Flag | Short | Description |
-|---|---|---|
-| `--file` | `-f` | Open the exact file instead of its parent directory |
-| `--version` | `-v` | Open a specific version file (scripts only) |
-
-```bash
-sm open my-script
-sm open my-script -f
-sm open my-script -v 1.2.0
-```
+Note that after registering something you can refer to it later by **name, alias, or even a close/partial match** — see [Name Resolution](#name-resolution-fuzzy-matching).
 
 ---
 
-### `sm save <name> [options]`
-Snapshot the current script content. **Scripts only.**
+## Command Reference
 
-| Flag | Short | Description |
-|---|---|---|
-| `--update` | `-u` | SemVer update: `major`, `minor`, or `patch` (default: `patch`) |
-| `--notes` | `-n` | Annotation for this snapshot |
-| `--latest` | `-l` | Overwrite the last snapshot instead of creating a new version |
-| `--update-timestamp` | `-ut` | Refresh the timestamp when using `--latest` |
-
-```bash
-sm save my-script -u minor -n "Added retry logic"
-sm save my-script -l -n "Fixed typo"          # overwrites last version in place
-```
-
-> Duplicate detection: if the file content is identical to an existing snapshot (compared by SHA-256), sm skips the save.
-
----
-
-### `sm restore <name> <version> [options]`
-Restore a script to a previously saved version. **Scripts only.**
+### `sm add <name> <path>`
+Register a new script or project.
 
 | Flag | Description |
 |---|---|
-| `--save-current` | Auto-save the current content as a new patch before restoring |
+| `--type, -t` | `script` (default) or `modular` |
+| `--alias, -a` | One or more aliases |
+| `--version, -v` | Initial SemVer version (scripts only, default `1.0.0`) |
+| `--notes, -n` | Free-text notes |
+| `--todo, -td` | Initial to-do items |
 
-```bash
-sm restore my-script 1.2.0
-sm restore my-script 1.0.0 --save-current
-```
+For `script` type, this immediately creates a dedicated version-history folder and stores the first snapshot.
 
----
+### `sm del <name>`
+Remove a script/project from the registry.
 
-### `sm compare <name> <version>`
-Show a unified diff between the current script and a stored version. **Scripts only.**
+| Flag | Description |
+|---|---|
+| `--keep-version-history, -k` | Keep stored version files on disk instead of deleting them |
+| `--rm-script, -rm` | Also delete the actual source file from disk |
 
-```bash
-sm compare my-script 1.1.0
-```
+### `sm list`
+Prints every registered name (modular projects are tagged accordingly).
 
----
+### `sm todo [--name/-n NAME]`
+View or manage to-do lists.
 
-### `sm version-history <name>`
-Print the full version history table for a script. **Scripts only.**
+| Flag | Description |
+|---|---|
+| `--name, -n` | Target script (omit to view every script's list) |
+| `--add, -a` | Item(s) to append |
+| `--remove, -rm` | 1-based index/indices to remove (removals apply before additions) |
 
-```bash
-sm version-history my-script
-```
+### `sm save <name>` *(scripts only)*
+Snapshot the current file content.
 
-Each row shows: version, filename, notes, timestamp, and a truncated SHA-256.
+| Flag | Description |
+|---|---|
+| `--update, -u` | SemVer bump: `major`, `minor`, or `patch` (default `patch`) |
+| `--notes, -n` | Notes for this version |
+| `--latest, -l` | Overwrite the most recent snapshot instead of creating a new version |
+| `--update-timestamp, -ut` | With `--latest`, refresh the stored timestamp |
 
----
+Identical content is detected via SHA-256 and skipped automatically — you can't accidentally create duplicate versions.
 
-### `sm todo [options]`
-View and manage to-do lists. Available for both project types.
+### `sm restore <name> <version>` *(scripts only)*
+Overwrite the live file with a previously saved version.
 
-| Flag | Short | Description |
-|---|---|---|
-| `--name` | `-n` | Target script (omit to show all) |
-| `--add` | `-a` | Append one or more items |
-| `--remove` | `-rm` | Remove items by 1-based index |
+| Flag | Description |
+|---|---|
+| `--save-current` | Auto-snapshot the current content (as a patch bump) before restoring |
 
-```bash
-sm todo                                  # show all todo lists
-sm todo -n my-script                     # show one
-sm todo -n my-script -a "Write tests" "Add logging"
-sm todo -n my-script -rm 2              # remove item 2
-sm todo -n my-script -a "New item" -rm 1
-```
+### `sm compare <name> <version>` *(scripts only)*
+Prints a unified diff between the live file and a stored version.
 
----
+### `sm version-history <name>` *(scripts only)*
+Displays a table of every saved version: number, filename, notes, timestamp, and SHA-256.
 
-### `sm edit <name> <field flag>`
-Interactively edit a single registry field. Prompts guide you through the change.
+### `sm info <name>`
+Prints full details for one entry, or pass `all` to print every entry in sequence.
 
-| Flag | Short | Description |
-|---|---|---|
-| `--script-name` | `-sn` | Rename the registry key |
-| `--alias` | `-a` | Add or remove aliases |
-| `--path` | `-p` | Update the script/project path |
-| `--ver-his-folder` | `-vhf` | Update the version history folder (scripts only) |
-| `--version-history` | `-v` | Edit, delete, or add version entries (scripts only) |
-| `--curr-version` | `-c` | Set the current version string (scripts only) |
-| `--notes` | `-n` | Rewrite the notes field |
-| `--project-type` | `-pt` | Convert between `script` and `modular` |
+### `sm open <name>`
+Opens the script/project in an editor.
 
-```bash
-sm edit my-script --alias
-sm edit my-script --notes
-sm edit my-script --project-type     # guided conversion; optionally wipes version history
-```
+| Flag | Description |
+|---|---|
+| `--file, -f` | Open the exact file rather than its parent directory (default for modular projects) |
+| `--version, -v` | Open a specific saved version instead of the live file (scripts only) |
 
-> Converting a script to `modular` will ask whether to keep the version history files and whether to delete them from disk. If deleted, all version-control fields are removed from the registry entirely.
+The parent directory / live file opens in VS Code (`code`); a specific historical version opens read-only in `gedit`.
 
----
+### `sm edit <name>`
+Interactively edit a registry field. Exactly one flag should be passed per call:
 
-## Name Resolution
+`--script-name` `--alias` `--path` `--ver-his-folder` `--version-history` `--curr-version` `--notes` `--project-type`
 
-Every command that accepts a `<name>` argument runs it through a fuzzy resolver before looking it up. The match priority is:
+Each launches an interactive prompt (rename, add/remove alias, change path, edit/add/delete a version-history row, etc.). Converting a script to a modular project (`--project-type`) will ask whether to keep or delete its existing version history.
 
-1. Exact registry name
-2. Exact alias
-3. Normalised name (hyphens, underscores, spaces stripped, lowercased)
-4. Normalised alias
-5. Partial normalised name (unique match only)
-6. Fuzzy match (SequenceMatcher score ≥ 0.70)
-
-So `sm info cleanup`, `sm info clean-up`, and `sm info cl` (if `cl` is an alias) all resolve to the same entry.
+> To-do items are always managed via `sm todo`, not `sm edit --todo`.
 
 ---
 
-## Logs
+## How It Works Internally
 
-Every action is appended to a daily log file:
+`sm` is organized into small, single-responsibility modules:
 
-```
-~/.scriptmgr/logs/sm-YYYY-MM-DD.log
-```
+| Module | Responsibility |
+|---|---|
+| `main.py` | CLI argument parsing and command dispatch |
+| `registry.py` | Atomic read/write of the JSON registry, with automatic backup + recovery on corruption |
+| `models.py` | `ScriptEntry` and `VersionEntry` dataclasses (registry ⇄ JSON serialization) |
+| `operations.py` | Core CRUD: add, delete, list, info, open |
+| `version_control.py` | Save / restore / compare for `script`-type entries |
+| `edit_registry.py` | Interactive editing of any registry field |
+| `todo.py` | To-do list management |
+| `searching.py` | Resolves a user-typed name/alias into the canonical registry key |
+| `paths.py` | Defines and creates the on-disk data directories |
+| `logger.py` | Daily rotating action log |
+| `ui.py` | All `rich`-based terminal rendering (tables, panels, colored text) |
+| `exceptions.py` | A typed exception hierarchy (`SmError` and subclasses) used for predictable error handling and exit codes |
 
-Format:
-```
-[2025-06-06 14:32:01] INFO     save :: my-script: new version 1.3.0 saved
-[2025-06-06 14:35:10] INFO     todo :: my-script: todo list updated
-```
+**Versioning mechanics:** each `save` reads the live file, computes a SHA-256 hash, and compares it against every stored version's hash — if a match is found, the save is skipped (no duplicate versions are ever created). Otherwise a new snapshot file named `<stem>_v.<version>` is written into that script's dedicated version-history folder, prefixed with a `#>Notes: ...` header line, and the registry is updated with the new `VersionEntry`.
+
+**Registry durability:** every write goes through `dump_registry()`, which writes to a temp file, `fsync`s it, copies the previous registry to a `.bak` file, and only then atomically replaces the real registry file. If the registry JSON is ever found corrupted on load, `sm` automatically attempts recovery from that `.bak` file before giving up.
 
 ---
 
-## Data Storage
+## Name Resolution (Fuzzy Matching)
+
+You never need to type a script's exact registered name. Whenever you pass a `<name>` argument, `sm` resolves it through a priority ladder:
+
+1. Exact name match
+2. Exact alias match
+3. Normalized name match (case/hyphen/underscore/space-insensitive)
+4. Normalized alias match
+5. Unique partial match (normalized substring)
+6. Fuzzy match via sequence similarity (accepted at ≥ 70% similarity)
+
+If nothing clears that bar, `sm` reports that no match was found rather than guessing.
+
+---
+
+## Data Storage & Files
+
+All data lives under `~/.scriptmgr/`, created automatically on first run:
 
 ```
 ~/.scriptmgr/
-├── script-registry.json                         # all entries
-├── version-history-storage/
+├── script-registry.json          # Main registry (all entries)
+├── script-registry.bak           # Automatic backup, used for corruption recovery
+├── version-history-storage/      # One subfolder per script-type entry, holding every snapshot
 │   └── <script-stem>/
-│       ├── <stem>_v.1.0.0                       # snapshot files
-│       ├── <stem>_v.1.1.0
-│       └── ...
+│       ├── <stem>_v.1.0.0
+│       └── <stem>_v.1.1.0
 └── logs/
-    └── sm-YYYY-MM-DD.log
+    └── sm-YYYY-MM-DD.log         # One human-readable log file per day
 ```
 
-Snapshot files store a `#>Notes: <annotation>` header on the first line followed by the original script content. The header is stripped automatically on `restore` and `compare`.
+Nothing is ever sent over the network — everything `sm` does is local file and JSON manipulation.
 
-The registry is written atomically (write to `.tmp` → backup to `.bak` → rename). If the registry is corrupted on load, sm automatically attempts recovery from the `.bak` file.
+---
+
+## Advantages
+
+- **Zero external services** — pure local CLI, no accounts, no network calls, no daemons.
+- **Lighter than Git for single scripts** — no `.git` folder, no commits/branches to think about; just `save` and `restore`.
+- **Safe by default** — SHA-256 deduplication prevents redundant snapshots; registry writes are atomic with automatic backup and corruption recovery.
+- **Fast recall** — fuzzy name/alias matching means you rarely need to remember exact names or paths.
+- **Unified catalog** — one place to see every script/project you own, its notes, and outstanding to-do items.
+- **Non-invasive** — modular (multi-file) projects are tracked without forcing version-control semantics that don't fit them; use real Git for those.
+- **Transparent storage** — registry and snapshots are plain JSON/text files you can inspect, back up, or sync yourself.
+- **Auditable** — every action is written to a daily rotating log.
+
+## Limitations
+
+- **Version control is single-file only.** `modular` projects get no save/restore/compare/version-history — use Git for multi-file projects.
+- **Linear version history, no branching.** Unlike Git, there's no branching, merging, or non-linear history — just a sequential SemVer chain per script.
+- **No remote sync.** Everything is local to `~/.scriptmgr/`; there's no built-in way to share or sync your registry across machines.
+- **Editor integration is hardcoded.** `sm open` shells out to `code` (VS Code) for live files and `gedit` for historical versions; both must be installed and on `PATH`, and there's currently no way to configure a different editor.
+- **Plain-text notes header.** Saved snapshots are prefixed with a `#>Notes:` line inside the file itself — appropriate for text/code files, but not binary-safe.
+- **Single JSON registry file.** All entries live in one `script-registry.json`; there's no multi-user or concurrent-write protection beyond the atomic-write/backup mechanism.
+- **No undo beyond version history.** Deleting an entry (`sm del`) without `--keep-version-history` permanently removes its snapshots.
+
+---

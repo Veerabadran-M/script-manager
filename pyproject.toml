@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "script-manager"
+version = "1.0.0"
+description = "A command-line tool to register, version-control, annotate, and organize your scripts and projects."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [
+    { name = "Veerabadran M", email = "veerabadranm1@gmail.com" }
+]
+keywords = ["cli", "script-manager", "version-control", "productivity", "developer-tools"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development",
+    "Topic :: Utilities",
+]
+dependencies = [
+    "rich>=13.0.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/yourusername/script-manager"
+Repository = "https://github.com/yourusername/script-manager"
+
+[project.scripts]
+sm = "scriptmgr.main:main"
+
+[tool.setuptools.packages.find]
+include = ["scriptmgr*"]

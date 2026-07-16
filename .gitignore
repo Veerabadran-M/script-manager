@@ -3,9 +3,6 @@ __pycache__/
 *.py[codz]
 *$py.class
 
-# License
-LICENSE
-
 # C extensions
 *.so
 
