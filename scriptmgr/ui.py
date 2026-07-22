@@ -66,7 +66,7 @@ def print_version_history_table(
             sha_short
         )
 
-    console.print(f"[bold white]Version History Folder:[/bold white] [bold red]{version_history_folder}[/bold red]")
+    console.print(f"[bold white]Version History Folder:[/bold white] [bold blue]{version_history_folder}[/bold blue]")
     console.print(table)
     console.print(f"[bold white]Current version:[/bold white] [bold yellow]{current_version}[/bold yellow]")
 

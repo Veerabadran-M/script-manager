@@ -160,7 +160,7 @@ def view_script_info(script_name: str) -> None:
     if entry.project_type == "script":
         view_version_history(script_name)
 
-    console.print(f"[bold white]Notes:[/bold white] [bold red]{entry.notes}[/bold red]")
+    console.print(f"[bold white]Notes:[/bold white] [bold chartreuse3]{entry.notes}[/bold chartreuse3]")
     console.print("[bold white]To-do list:[/bold white]")
     manage_todo(script_name, [], [])
 
