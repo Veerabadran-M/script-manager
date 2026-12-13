@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68.0"]
+requires = ["setuptools>=77.0.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,7 +8,8 @@ version = "1.0.0"
 description = "A command-line tool to register, version-control, annotate, and organize your scripts and projects."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "Veerabadran M", email = "veerabadranm1@gmail.com" }
 ]
@@ -17,7 +18,6 @@ classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: Linux",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
@@ -38,4 +38,6 @@ Repository = "https://github.com/Veerabadran-M/script-manager"
 sm = "scriptmgr.main:main"
 
 [tool.setuptools.packages.find]
-include = ["scriptmgr*"]
+where = ["src"]
+include = ['scriptmgr*']
+

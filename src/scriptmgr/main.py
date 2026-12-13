@@ -25,9 +25,9 @@ from __future__ import annotations
 import argparse
 import sys
 
-from edit_registry import handle_edit
-from exceptions import SmError, VersionControlUnsupportedError
-from operations import (
+from .edit_registry import handle_edit
+from .exceptions import SmError, VersionControlUnsupportedError
+from .operations import (
     add_script,
     delete_script,
     list_scripts,
@@ -35,10 +35,10 @@ from operations import (
     view_script_info,
     view_version_history
 )
-from searching import match_query
-from todo import manage_todo
-from ui import console, print_error
-from version_control import compare, restore, save
+from .searching import match_query
+from .todo import manage_todo
+from .ui import console, print_error
+from .version_control import compare, restore, save
 
 # CLI argument parser
 def _build_parser() -> argparse.ArgumentParser:

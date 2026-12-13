@@ -1,0 +1,1 @@
+"""The scriptmgr Python package."""

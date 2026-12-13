@@ -8,8 +8,8 @@ from __future__ import annotations
 import re
 from difflib import SequenceMatcher
 
-from exceptions import ScriptNotFoundError
-from registry import get_entry, get_script_names
+from .exceptions import ScriptNotFoundError
+from .registry import get_entry, get_script_names
 
 def _normalize(text: str) -> str:
     """Strip hyphens, underscores, spaces and lower-case."""

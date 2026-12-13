@@ -9,17 +9,17 @@ import subprocess
 from datetime import datetime
 from pathlib import Path
 
-from exceptions import (
+from .exceptions import (
     FileNotFoundSmError,
     ScriptAlreadyExistsError,
     VersionNotFoundError
 )
-from logger import log
-from models import ScriptEntry, VersionEntry
-from paths import VERSION_HISTORY_STORAGE
-from registry import delete_entry, get_entry, get_script_names, load_registry, save_entry
-from todo import manage_todo
-from ui import (
+from .logger import log
+from .models import ScriptEntry, VersionEntry
+from .paths import VERSION_HISTORY_STORAGE
+from .registry import delete_entry, get_entry, get_script_names, load_registry, save_entry
+from .todo import manage_todo
+from .ui import (
     console,
     print_error,
     print_info,
@@ -28,7 +28,7 @@ from ui import (
     print_version_history_table,
     print_warning
 )
-from version_control import _add_notes_header, _sha256
+from .version_control import _add_notes_header, _sha256
 
 
 # list

@@ -9,11 +9,11 @@ import json
 import os
 import shutil
 
-from exceptions import RegistryCorruptedError, RegistryNotFoundError, ScriptNotFoundError
-from logger import log
-from models import ScriptEntry
-from paths import REGISTRY
-from ui import console
+from .exceptions import RegistryCorruptedError, RegistryNotFoundError, ScriptNotFoundError
+from .logger import log
+from .models import ScriptEntry
+from .paths import REGISTRY
+from .ui import console
 
 
 # Persistence

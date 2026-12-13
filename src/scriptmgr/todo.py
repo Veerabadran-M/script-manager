@@ -4,9 +4,9 @@ To-do list management for registered scripts and modular projects.
 
 from __future__ import annotations
 
-from logger import log
-from registry import get_entry, get_script_names, save_entry
-from ui import console, print_success, print_todo
+from .logger import log
+from .registry import get_entry, get_script_names, save_entry
+from .ui import console, print_success, print_todo
 
 def manage_todo(script_name: str | None, add_list: list[str], rm_indices: list[int]) -> None:
     """

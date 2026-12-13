@@ -13,11 +13,11 @@ from pathlib import Path
 from rich.prompt import Prompt
 from rich.table import Table
 
-from exceptions import InvalidInputError, InvalidVersionFormatError
-from logger import log
-from models import VersionEntry
-from registry import get_entry, rename_entry, save_entry
-from ui import console, print_error, print_success, print_warning
+from .exceptions import InvalidInputError, InvalidVersionFormatError
+from .logger import log
+from .models import VersionEntry
+from .registry import get_entry, rename_entry, save_entry
+from .ui import console, print_error, print_success, print_warning
 
 SEMVER_PATTERN = r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$"
 

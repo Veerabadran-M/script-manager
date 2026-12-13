@@ -13,7 +13,7 @@ import logging
 from datetime import datetime
 from pathlib import Path
 
-from paths import LOGS_FOLDER
+from .paths import LOGS_FOLDER
 
 
 # Log file path

@@ -12,16 +12,16 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from exceptions import (
+from .exceptions import (
     FileNotFoundSmError,
     InvalidVersionFormatError,
     VersionControlUnsupportedError,
     VersionNotFoundError
 )
-from logger import log
-from models import ScriptEntry, VersionEntry
-from registry import get_entry, save_entry
-from ui import console, print_error, print_success, print_warning
+from .logger import log
+from .models import ScriptEntry, VersionEntry
+from .registry import get_entry, save_entry
+from .ui import console, print_error, print_success, print_warning
 
 SEMVER_PATTERN = r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$"
 
